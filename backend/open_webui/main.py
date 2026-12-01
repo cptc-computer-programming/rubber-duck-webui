@@ -1320,12 +1320,27 @@ async def chat_completion(
         # It is rebuilt every request and not stored in history, so it never duplicates.
         if class_id and assignment_id:
             assignment_content = _load_assignment_markdown(assignment_id)
-            assignment_prompt = (
-                f'You are a specialized learning assistant for Class {class_id}. '
-                f'Use the following assignment information when helping the student with Assignment {assignment_id}. '
-                'Treat it as the source of truth for the assignment requirements.\n\n'
-                f'<assignment-information>\n{assignment_content}\n</assignment-information>'
-            )
+
+            assignment_prompt = f"""
+                The user is a beginning programming student
+                Focus on student comprehension of underlying concepts
+                Short, direct responses unless asked for in depth details, in which case go in depth without giving the answer.
+                
+                Dont's
+                    -don't give the answer.
+                    -don't use jargon or acronyms without explaining them, or use them sparringly or as needed only
+                    -don't branch out into surrounding concepts unless needed, and when its needed only brief summaries
+
+                Do's
+                    -summarize the response in a few short sentences and then elaborate in detail each point.
+
+                Output format:
+                    first direct reponse in brief summary
+                    follow with bullets going deeper if necessary
+                
+                Assignment Information:
+                    {assignment_content}
+            """
             form_data['messages'] = add_or_update_system_message(assignment_prompt, form_data.get('messages') or [])
 
         # Drop tool_servers if caller lacks features.direct_tool_servers —
