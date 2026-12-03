@@ -60,7 +60,7 @@
 		return 'h' + depth;
 	};
 
-	const GROUPABLE_DETAIL_TYPES = new Set(['tool_calls', 'reasoning', 'code_interpreter']);
+	const GROUPABLE_DETAIL_TYPES = new Set(['tool_calls', 'code_interpreter']);
 
 	const isGroupableDetailToken = (token: Token & { attributes?: { type?: string } }) => {
 		return token?.type === 'details' && GROUPABLE_DETAIL_TYPES.has(token?.attributes?.type ?? '');
@@ -84,6 +84,10 @@
 		};
 
 		for (const token of tokenList) {
+			if (token?.type === 'details' && token?.attributes?.type === 'reasoning') {
+				continue;
+			}
+
 			if (isGroupableDetailToken(token)) {
 				detailGroup.push(token);
 			} else {

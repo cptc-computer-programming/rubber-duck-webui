@@ -85,7 +85,6 @@ type ResponseStreamEvent = {
 };
 
 const GROUPABLE_OUTPUT_TYPES = new Set([
-	'reasoning',
 	'function_call',
 	'open_webui:code_interpreter',
 	'web_search_call',
@@ -130,11 +129,6 @@ function isDoneStatus(status?: string): boolean {
 
 function getMessageText(item: OutputItem): string {
 	return getTextFromParts(item.content ?? []);
-}
-
-function getReasoningText(item: OutputItem): string {
-	const summary = Array.isArray(item.summary) && item.summary.length ? item.summary : null;
-	return getTextFromParts(summary ?? item.content ?? []);
 }
 
 function getToolResultText(item?: OutputItem): string {
@@ -238,25 +232,6 @@ function buildToolCallToken(item: OutputItem, toolOutputByCallId: Record<string,
 	};
 }
 
-function buildReasoningToken(item: OutputItem, isLastItem: boolean) {
-	const duration = item.duration ?? '';
-	const isDone = isDoneStatus(item.status) || item.duration !== undefined || !isLastItem;
-	const text = getReasoningText(item)
-		.split('\n')
-		.map((line) => (line.startsWith('>') ? line : `> ${line}`))
-		.join('\n');
-
-	return {
-		summary: isDone ? `Thought for ${duration || 0} seconds` : 'Thinking...',
-		text,
-		attributes: {
-			type: 'reasoning',
-			done: isDone ? 'true' : 'false',
-			duration: String(duration)
-		}
-	};
-}
-
 function buildCodeInterpreterToken(item: OutputItem, isLastItem: boolean) {
 	const duration = item.duration ?? '';
 	const isDone = isDoneStatus(item.status) || item.duration !== undefined || !isLastItem;
@@ -332,9 +307,6 @@ function buildDetailToken(
 	if (item.type === 'function_call') {
 		return buildToolCallToken(item, toolOutputByCallId);
 	}
-	if (item.type === 'reasoning') {
-		return buildReasoningToken(item, isLastItem);
-	}
 	if (item.type === 'open_webui:code_interpreter') {
 		return buildCodeInterpreterToken(item, isLastItem);
 	}
@@ -377,6 +349,10 @@ export function buildOutputDisplayItems(output: OutputItem[] = []): OutputDispla
 
 	output.forEach((item, index) => {
 		if (!item) {
+			return;
+		}
+
+		if (item.type === 'reasoning') {
 			return;
 		}
 
